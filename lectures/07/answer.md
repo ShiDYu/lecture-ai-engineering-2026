@@ -98,11 +98,14 @@ aws_lambda_function.chat will be created
 
 ### 発展2 の記録
 
-- 2-1 判断の基準（Green を出す前に決めたもの）：
-- 2-1 Green の変更：
+- 2-1 判断の基準（Green を出す前に決めたもの）：まず Green の応答を少なくとも3件取り、アプリのエラーがないか、回答が質問に沿っているかを確かめる。3件に届かなければ呼び出しを追加する。
+- 2-1 Green の変更：同じ `index.py` を使い、`MODEL_ID` だけを Nova Lite（`us.amazon.nova-lite-v1:0`）から Nova Micro（`us.amazon.nova-micro-v1:0`）に変更した。`publish = true` で旧設定をバージョン `1`（Blue）、新設定をバージョン `2`（Green）として固定した。API Gateway は Lambda の `live` エイリアスを呼び、`stable_version = "1"`、`canary_weight = 0.1` で Blue に約90%、Green に約10%を流す。
 - 2-1 各段階の plan の最後の行（エイリアス化・カナリア・切り替え・切り戻し）：
-- 2-1 カナリアの結果（バージョンごとの回数、ログで見た違い）：
-- 2-1 切り替えたか、切り戻したか、その理由：
+  - エイリアス化：`Plan: 3 to add, 3 to change, 2 to destroy.` 置き換えは API Gateway のデプロイと Lambda の呼び出し許可。
+  - カナリア：`Plan: 0 to add, 2 to change, 0 to destroy.` Lambda のモデル設定と `live` の振り分けを更新。
+  - 全体切り替え・切り戻し：未実施。
+- 2-1 カナリアの結果（バージョンごとの回数、ログで見た違い）：`live` に「2 + 2」のテスト質問を30回送り、`ExecutedVersion` で数えた。Blue（`1`）は26回、Green（`2`）は4回で、どちらもエラーは0件。モデルの違いは AWS CLI で各バージョンの `MODEL_ID` を取得して確認した。今回は短い質問1種類での確認で、回答品質や CloudWatch ログを使った実行時間の比較は未実施。
+- 2-1 切り替えたか、切り戻したか、その理由：全体切り替え・切り戻しは未実施。Green に実際にリクエストが流れて応答するところまで確認し、90% / 10% の状態で止めた。
 - 2-1 切り戻しにかかった時間：
 - 2-1 Terraform を通さずに切り戻したときの plan と、どちらにそろえたか：
 - 2-2 使った AI と、指示（貼り付け）：
